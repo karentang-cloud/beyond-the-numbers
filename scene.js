@@ -255,9 +255,7 @@ function startCampus3D() {
     ball(student, colors.hair, 0.11, 2.59, -0.13, 0.20, 0.18, 0.19);
     ball(student, colors.skin, 0, 2.29, 0.075, 0.254, 0.305, 0.226);
     for (const side of [-1, 1]) {
-      ball(student, colors.white, side * 0.091, 2.32, 0.285, 0.038, 0.023, 0.012);
-      ball(student, colors.hair, side * 0.091, 2.32, 0.297, 0.016, 0.018, 0.008);
-      path(student, [[side*0.06,2.37,0.29],[side*0.10,2.38,0.29],[side*0.13,2.365,0.28]], 0.009, colors.hair);
+      ball(student, colors.hair, side * 0.091, 2.32, 0.285, 0.025, 0.017, 0.015);
       ball(student, colors.skin, side * 0.25, 2.28, 0.086, 0.045, 0.071, 0.046);
       ball(student, colors.gold, side * 0.26, 2.23, 0.122, 0.022);
     }
