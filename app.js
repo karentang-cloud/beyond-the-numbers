@@ -25,3 +25,81 @@ function showMoment(index){const [time,title,story,factor,caption,support]=momen
 moments.forEach(([time],i)=>button(document.getElementById("moments"),time,()=>showMoment(i)));
 factors.forEach(([title],i)=>button(document.getElementById("factorButtons"),title,()=>showFactor(i)));
 showMoment(0);showFactor(0);
+
+// Fixed fictional traces demonstrate possibilities without calculating treatment.
+const traces = [
+  [112,115,121,130,145,159,172,184,191,188,178,165,153],
+  [192,190,185,179,170,162,151,143,135,129,124,121,119],
+  [155,152,148,142,135,128,120,111,103,96,91,88,90],
+  [128,130,134,140,148,157,169,180,189,196,201,204,206],
+  [119,122,126,129,133,138,143,147,151,155,158,161,164],
+  [144,149,155,162,169,176,183,190,196,203,208,212,215],
+  [106,109,114,119,125,132,140,148,154,160,165,168,170]
+];
+window.beyondState = {factor:4};
+const slider = document.getElementById("timeline");
+const graph = document.getElementById("glucoseGraph");
+let playback = null;
+const originalFactor = showFactor;
+showFactor = function(index) {
+  originalFactor(index);
+  window.beyondState.factor=index;
+  slider.value=12;
+  stopPlayback();
+  drawGraph();
+};
+const originalMoment = showMoment;
+showMoment = function(index) {
+  originalMoment(index);
+  showFactor(moments[index][3]);
+};
+function stopPlayback() {
+  clearInterval(playback);
+  playback=null;
+  document.getElementById("play").textContent="Play timeline";
+}
+function drawGraph() {
+  const active=window.beyondState.factor;
+  const values=traces[active];
+  const sample=Number(slider.value);
+  const glucose=values[sample];
+  const delta=sample ? glucose-values[sample-1] : 0;
+  document.getElementById("glucoseValue").textContent=glucose;
+  document.getElementById("trendArrow").textContent=delta>3?"↗":delta < -3?"↘":"→";
+  document.getElementById("sampleTime").textContent=sample===12?"Now":(180-sample*15)+" min earlier";
+  document.getElementById("graphContext").textContent=factors[active][0]+" · One possible fictional pattern over three hours.";
+  graph.setAttribute("aria-label",factors[active][0]+": fictional glucose readings "+values.slice(0,sample+1).join(", ")+" mg/dL.");
+  const width=graph.clientWidth;
+  if (!width) return;
+  const ratio=window.devicePixelRatio||1;
+  graph.width=width*ratio;graph.height=260*ratio;
+  const ctx=graph.getContext("2d");ctx.scale(ratio,ratio);
+  const left=45,right=width-18,top=18,bottom=226;
+  const x=i=>left+(right-left)*i/12;
+  const y=value=>bottom-(value-40)/220*(bottom-top);
+  ctx.fillStyle="#e3efdf";ctx.fillRect(left,y(180),right-left,y(70)-y(180));
+  ctx.font="12px system-ui";
+  [70,120,180,250].forEach(value=>{
+    ctx.strokeStyle="#c5d3cc";ctx.beginPath();ctx.moveTo(left,y(value));ctx.lineTo(right,y(value));ctx.stroke();
+    ctx.fillStyle="#40584e";ctx.fillText(value,8,y(value)+4);
+  });
+  ctx.fillText("3 hours ago",left,250);ctx.fillText("Now",right-27,250);
+  ctx.strokeStyle="#267b53";ctx.lineWidth=3;ctx.beginPath();
+  values.slice(0,sample+1).forEach((value,i)=>i?ctx.lineTo(x(i),y(value)):ctx.moveTo(x(i),y(value)));
+  ctx.stroke();
+  values.slice(0,sample+1).forEach((value,i)=>{
+    ctx.beginPath();ctx.arc(x(i),y(value),i===sample?6:3,0,Math.PI*2);ctx.fillStyle=i===sample?"#163d2a":"#3b9163";ctx.fill();
+  });
+}
+slider.addEventListener("input",()=>{stopPlayback();drawGraph();});
+document.getElementById("play").onclick=()=>{
+  if(playback){stopPlayback();return;}
+  slider.value=0;drawGraph();
+  document.getElementById("play").textContent="Pause timeline";
+  playback=setInterval(()=>{
+    slider.value=Number(slider.value)+1;drawGraph();
+    if(Number(slider.value)===12)stopPlayback();
+  },650);
+};
+new ResizeObserver(drawGraph).observe(graph);
+showMoment(0);
