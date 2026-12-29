@@ -46,3 +46,53 @@ function selectStep(i){step=i;pressed(el("dkaSteps"),i);el("stepLabel").textCont
 steps.forEach(([name],i)=>{const b=document.createElement("button");b.textContent=name;b.onclick=()=>selectStep(i);el("dkaSteps").append(b);});
 el("nextStep").onclick=()=>selectStep((step+1)%4);
 selectType(0);selectStep(0);
+
+const tests=[
+["Blood ketone meter","A compatible ketone meter and strip measure ketones in a blood sample. Follow the device instructions and the person’s care plan. A CGM measures glucose, so ketones need a separate test.","<div class='meter'><span>DEMO</span><strong>— —</strong><small>Blood ketones</small></div>"],
+["Urine ketone strip","A urine strip is compared with the manufacturer’s chart at its specified reading time. Follow that product’s instructions and care plan. Strip colors and timing vary by brand.","<div class='strip'><i></i><span>Urine test · schematic</span></div>"]
+];
+function chooseTest(index){
+ pressed(el("testTabs"),index);el("testTitle").textContent=tests[index][0];el("testText").textContent=tests[index][1];el("testDevice").innerHTML=tests[index][2];
+ el("testResult").hidden=true;el("revealTest").setAttribute("aria-expanded","false");el("revealTest").textContent="Reveal an example result";
+}
+tests.forEach(([name],i)=>{const b=document.createElement("button");b.textContent=name;b.onclick=()=>chooseTest(i);el("testTabs").append(b);});
+el("revealTest").onclick=()=>{
+ const reveal=el("testResult").hidden;el("testResult").hidden=!reveal;
+ el("revealTest").setAttribute("aria-expanded",String(reveal));el("revealTest").textContent=reveal?"Hide example":"Reveal an example result";
+ const display=el("testDevice").querySelector("strong");
+ if(display)display.textContent=reveal?"HIGH":"— —";
+ const pad=el("testDevice").querySelector("i");
+ if(pad)pad.style.background=reveal?"#80485f":"#ead5ae";
+};
+const hospital=[
+["Assessment","The team checks glucose, ketones, acid-base status, and electrolytes to assess DKA and guide care."],
+["Fluids and electrolytes","Monitored replacement addresses fluid and mineral losses. Repeat checks help the team adjust treatment."],
+["Insulin and the trigger","Insulin treats the underlying shortage. Clinicians also investigate and treat contributing illness or interrupted delivery."],
+["Planning the return home","Before discharge, discuss the sick-day plan, supplies, warning signs, and follow-up. With permission, a loved one can help remember questions."]
+];
+function chooseHospital(index){pressed(el("hospitalTabs"),index);el("hospitalLabel").textContent="HOSPITAL CARE";el("hospitalHeading").textContent=hospital[index][0];el("hospitalText").textContent=hospital[index][1];}
+hospital.forEach(([title],i)=>{const b=document.createElement("button");b.textContent=title;b.onclick=()=>chooseHospital(i);el("hospitalTabs").append(b);});
+const support=[
+["Recognizing symptoms","Your friend is vomiting, unusually drowsy, and breathing deeply.","I’m concerned. Let’s get emergency help now.","Call emergency services for suspected DKA. Testing or waiting for a higher glucose value must not delay care."],
+["Prescribed insulin","A relative is unwell and worries about taking prescribed insulin when eating less.","Let’s check your written sick-day plan and contact your diabetes team.","Insulin needs can change during illness. Help them access their clinical plan instead of suggesting doses or stopping insulin."],
+["Sick-day support","Your partner feels exhausted while managing an illness.","Would you like me to bring your supplies or help call your care team?","Offer practical help with their chosen plan, supplies, and contacts. Follow their lead while staying alert to emergency signs."],
+["Avoiding blame","Someone says a high reading means your friend has failed.","A reading is information. What support would help right now?","Avoid judging food, character, or effort. Diabetes has many influences, and blame can make it harder to ask for help."],
+["Medical independence","You want to check an adult loved one’s CGM without asking.","How would you like me to be involved, and what should I do in an emergency?","Agree on boundaries together. Ask permission for data sharing, appointments, and help with devices."],
+["Seeking urgent help","Your loved one has high ketones or suspected DKA, even without a prior diagnosis.","We need urgent medical help. I’ll stay with you while we call.","Use emergency services or emergency care. Do not rely on this exhibit to diagnose, rule out DKA, or replace their clinical plan."]
+];
+function chooseSupport(index){
+ pressed(el("supportTabs"),index);el("supportHeading").textContent=support[index][0];el("supportSituation").textContent=support[index][1];el("supportQuote").textContent="“"+support[index][2]+"”";el("supportReason").textContent=support[index][3];
+ el("supportAnswer").hidden=true;el("showSupport").setAttribute("aria-expanded","false");el("showSupport").textContent="Explore a supportive response";
+}
+support.forEach(([title],i)=>{const b=document.createElement("button");b.textContent=title;b.onclick=()=>chooseSupport(i);el("supportTabs").append(b);});
+el("showSupport").onclick=()=>{const reveal=el("supportAnswer").hidden;el("supportAnswer").hidden=!reveal;el("showSupport").setAttribute("aria-expanded",String(reveal));el("showSupport").textContent=reveal?"Hide response":"Explore a supportive response";};
+chooseTest(0);chooseHospital(0);chooseSupport(0);
+function updateEmergencyBar(){
+ const bounds=el("dka").getBoundingClientRect();
+ const visible=bounds.top<window.innerHeight&&bounds.bottom>0;
+ el("emergencyBar").hidden=!visible;
+}
+window.addEventListener("scroll",updateEmergencyBar,{passive:true});
+window.addEventListener("resize",updateEmergencyBar);
+window.addEventListener("hashchange",updateEmergencyBar);
+requestAnimationFrame(updateEmergencyBar);
