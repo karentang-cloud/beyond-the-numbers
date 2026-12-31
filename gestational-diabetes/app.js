@@ -39,3 +39,93 @@ el("motion").textContent=window.diabetesView.paused?"Play animation":"Pause anim
 el("motion").setAttribute("aria-pressed",String(window.diabetesView.paused));
 el("motion").onclick=()=>{window.diabetesView.paused=!window.diabetesView.paused;el("motion").textContent=window.diabetesView.paused?"Play animation":"Pause animation";el("motion").setAttribute("aria-pressed",String(window.diabetesView.paused));};
 chapter(0);situation(0);update();
+
+const diagnosisStory = [
+  {
+    tab: "Screening",
+    when: "26 weeks · a routine visit",
+    title: "“I felt fine. Why do I need a test?”",
+    narrative: "At a routine prenatal visit, Emmie is offered a glucose screening test. She feels well and is surprised that she needs it. Her clinician explains the purpose and what the visit will involve.",
+    thought: "“I write down my questions before the appointment so I won’t forget them.”",
+    learnTitle: "Screening can find something symptoms do not reveal",
+    learn: "Gestational diabetes can have few noticeable symptoms. Screening commonly takes place at 24–28 weeks, with earlier testing for some people.",
+    source: "https://www.cdc.gov/diabetes/about/gestational-diabetes.html"
+  },
+  {
+    tab: "Further testing",
+    when: "A follow-up appointment",
+    title: "Getting a clearer answer",
+    narrative: "Emmie’s screening result leads to a longer oral glucose tolerance test. She follows the preparation instructions her clinic gives her. Staff explain the glucose drink, blood draws, and when she will hear back.",
+    thought: "“The waiting makes me nervous. Knowing what happens next helps.”",
+    learnTitle: "One possible testing pathway",
+    learn: "A screening test may be followed by a diagnostic glucose tolerance test. Some clinics use a different sequence. A clinician interprets the results.",
+    source: "https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes/gestational/tests-diagnosis"
+  },
+  {
+    tab: "Diagnosis",
+    when: "The results conversation",
+    title: "A diagnosis and a chance to ask questions",
+    narrative: "Emmie’s clinician tells her that her results meet the criteria for gestational diabetes. She worries about herself and her baby. They discuss how pregnancy can change insulin response and how care can reduce risks.",
+    thought: "“I need information I can understand, and someone who will listen.”",
+    learnTitle: "Understanding the mechanism",
+    learn: "Pregnancy-related insulin resistance can increase the need for insulin. Gestational diabetes develops when the body cannot meet that need.",
+    source: "https://www.cdc.gov/diabetes/about/gestational-diabetes.html"
+  },
+  {
+    tab: "Daily care",
+    when: "Learning her individual plan",
+    title: "Finding a routine that fits her life",
+    narrative: "Emmie meets her care team to learn glucose checks and her personal goals. She asks for a nutrition plan that includes foods she enjoys, discusses suitable activity, and agrees on how to share results and get help.",
+    thought: "“I’m learning a new skill. I don’t have to figure everything out alone.”",
+    learnTitle: "Care is individualized",
+    learn: "Treatment can include glucose monitoring, an eating plan, suitable activity, and medication. The team provides the person’s targets and instructions.",
+    source: "https://diabetes.org/living-with-diabetes/pregnancy/gestational-diabetes/how-to-treat-gestational-diabetes"
+  },
+  {
+    tab: "Adjusting care",
+    when: "A later care-team review",
+    title: "A change in treatment",
+    narrative: "In this fictional story, Emmie’s team recommends insulin after reviewing her glucose records. They teach her how to use the prescribed treatment and when to contact them. Her partner asks what practical help she would like.",
+    thought: "“A change in my plan is a reason to ask questions and get support.”",
+    learnTitle: "Support without blame",
+    learn: "Some people need insulin to meet their pregnancy glucose goals. Follow the clinician’s instructions and ask about concerns, including low glucose.",
+    source: "https://diabetes.org/living-with-diabetes/pregnancy/gestational-diabetes/how-to-treat-gestational-diabetes"
+  },
+  {
+    tab: "After birth",
+    when: "Planning care beyond pregnancy",
+    title: "Emmie’s health still matters",
+    narrative: "After the baby arrives, Emmie’s team reviews her treatment and arranges postpartum diabetes testing. With her permission, her partner helps with transport and reminders. She keeps a list of questions for her follow-up visit.",
+    thought: "“Caring for my baby includes making room for my own care.”",
+    learnTitle: "Keep follow-up on the calendar",
+    learn: "Testing after birth checks whether diabetes remains. Future Type 2 risk is higher after gestational diabetes, so continuing screening is important.",
+    source: "https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes/gestational/after-your-baby-is-born"
+  }
+];
+let storyIndex = 0;
+function showStory(index) {
+  storyIndex = index;
+  const chapter = diagnosisStory[index];
+  select(el("storyTabs"), index);
+  for (const [id, value] of Object.entries({
+    storyWhen: chapter.when,
+    storyHeading: chapter.title,
+    storyNarrative: chapter.narrative,
+    storyThought: chapter.thought,
+    storyLearnTitle: chapter.learnTitle,
+    storyLearn: chapter.learn
+  })) el(id).textContent = value;
+  el("storySource").href = chapter.source;
+  el("storyCount").textContent = (index + 1) + " of " + diagnosisStory.length;
+  el("storyPrevious").disabled = index === 0;
+  el("storyNext").disabled = index === diagnosisStory.length - 1;
+}
+diagnosisStory.forEach((chapter, index) => {
+  const button = document.createElement("button");
+  button.textContent = chapter.tab;
+  button.onclick = () => showStory(index);
+  el("storyTabs").append(button);
+});
+el("storyPrevious").onclick = () => showStory(Math.max(0, storyIndex - 1));
+el("storyNext").onclick = () => showStory(Math.min(diagnosisStory.length - 1, storyIndex + 1));
+showStory(0);
