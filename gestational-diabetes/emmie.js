@@ -1,346 +1,258 @@
+"use strict";
+
 function startEmmie() {
   const T = THREE;
-  const vector = (x, y, z) => new T.Vector3(x, y, z);
   const viewport = document.getElementById("emmieViewport");
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.25;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
+
   const canvas = renderer.domElement;
   canvas.tabIndex = 0;
-  canvas.setAttribute("aria-label", "Emmie, a fictional pregnant woman. Use arrow keys to rotate the model.");
+  canvas.setAttribute("aria-label", "Emmie, a fictional pregnant woman in a maternity dress. Drag or use arrow keys to rotate.");
   viewport.prepend(canvas);
 
   const scene = new T.Scene();
-  const camera = new T.PerspectiveCamera(36, 1, 0.1, 100);
-  scene.add(new T.HemisphereLight(0xfff5df, 0x526860, 2.1));
-  const sun = new T.DirectionalLight(0xffebcd, 3.1);
-  sun.position.set(-4, 8, 6);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 });
-  sun.shadow.normalBias = 0.035;
-  scene.add(sun);
-  const rim = new T.DirectionalLight(0xc4f2ff, 1.2);
-  rim.position.set(6, 4, -4);
+  const camera = new T.PerspectiveCamera(34, 1, 0.05, 30);
+  scene.add(new T.HemisphereLight(0xfff5e8, 0x72857a, 2.2));
+  const key = new T.DirectionalLight(0xfff2e6, 3);
+  key.position.set(-2.5, 4, 4);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.camera.left = -2;
+  key.shadow.camera.right = 2;
+  key.shadow.camera.top = 2.5;
+  key.shadow.camera.bottom = -1;
+  key.shadow.normalBias = 0.015;
+  scene.add(key);
+  const rim = new T.DirectionalLight(0xdcecf5, 1.5);
+  rim.position.set(2, 2, -2);
   scene.add(rim);
 
-  const material = (color, properties = {}) => new T.MeshStandardMaterial({ color, roughness: 0.62, ...properties });
-  const colors = {
-    dark: material(0x25292c, { roughness: 0.34 }), gray: material(0x444d52),
-    silver: material(0xb0bfc3, { metalness: 0.45, roughness: 0.31 }),
-    white: material(0xf7f6ef), patch: material(0xded8ce), aqua: material(0x70d1df),
-    glass: material(0xd2f1f2, { transparent: true, opacity: 0.36, depthWrite: false }),
-    green: material(0x266654), gold: material(0xdbac56, { metalness: 0.35 }),
-    skin: material(0xad6444), hair: material(0x30201c), jacket: material(0x356b58),
-    shirt: material(0xede2c5), jeans: material(0x3b4d61), shoe: material(0xefe9d9),
-    brick: material(0xc17d5e), stone: material(0xf1dec2), window: material(0x507774),
-    grass: material(0x8ba480), ground: material(0xcabfa9)
-  };
-
-  function group(parent, x = 0, y = 0, z = 0) {
-    const node = new T.Group();
-    parent.add(node);
-    node.position.set(x, y, z);
-    return node;
+  function material(color, extra = {}) {
+    return new T.MeshStandardMaterial({ color, roughness: 0.65, ...extra });
   }
+  const skin = material(0xbe886b, { roughness: 0.74 });
+  const skinShade = material(0xb07860);
+  const dress = material(0x906d7c, { roughness: 0.94 });
+  const seam = material(0x775563, { roughness: 1 });
+  const hair = material(0x3c2a26, { roughness: 0.82 });
+  const hairLight = material(0x594036, { roughness: 0.9 });
+  const eyeWhite = material(0xe4ddd4);
+  const iris = material(0x4a342a);
+  const pupil = material(0x181514);
+  const lips = material(0x945d59);
+  const shoes = material(0xe8dacf);
+  const body = new T.Group();
+  scene.add(body);
 
-  function mesh(parent, geometry, finish, x, y, z) {
+  function mesh(parent, geometry, finish, x = 0, y = 0, z = 0) {
     const node = new T.Mesh(geometry, finish);
     node.position.set(x, y, z);
-    node.castShadow = !finish.transparent;
+    node.castShadow = true;
     node.receiveShadow = true;
     parent.add(node);
     return node;
   }
-
-  function rounded(parent, w, h, d, radius, finish, x = 0, y = 0, z = 0) {
-    const a = w / 2, b = h / 2, r = radius;
-    const shape = new T.Shape();
-    shape.moveTo(-a + r, -b);
-    shape.lineTo(a - r, -b);
-    shape.quadraticCurveTo(a, -b, a, -b + r);
-    shape.lineTo(a, b - r);
-    shape.quadraticCurveTo(a, b, a - r, b);
-    shape.lineTo(-a + r, b);
-    shape.quadraticCurveTo(-a, b, -a, b - r);
-    shape.lineTo(-a, -b + r);
-    shape.quadraticCurveTo(-a, -b, -a + r, -b);
-    const bevel = Math.min(d * 0.16, 0.038);
-    const geometry = new T.ExtrudeGeometry(shape, {
-      depth: d - 2 * bevel, bevelEnabled: true, bevelSize: bevel,
-      bevelThickness: bevel, bevelSegments: 3, curveSegments: 8, steps: 1
-    });
-    geometry.translate(0, 0, -d / 2 + bevel);
-    return mesh(parent, geometry, finish, x, y, z);
+  function ellipsoid(parent, finish, position, scale) {
+    const node = mesh(parent, new T.SphereGeometry(1, 40, 28), finish, ...position);
+    node.scale.set(...scale);
+    return node;
   }
-
-  function ball(parent, finish, x, y, z, sx, sy = sx, sz = sx) {
-    const node = mesh(parent, new T.SphereGeometry(1, 24, 16), finish, x, y, z);
-    node.scale.set(sx, sy, sz);
+  function curve(parent, points, radius, finish) {
+    const path = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)));
+    return mesh(parent, new T.TubeGeometry(path, 32, radius, 10, false), finish);
+  }
+  function limb(parent, start, end, startRadius, endRadius, finish, depth = 0.9) {
+    const a = new T.Vector3(...start), b = new T.Vector3(...end);
+    const axis = b.clone().sub(a);
+    const node = mesh(parent, new T.CylinderGeometry(endRadius, startRadius, axis.length(), 32), finish);
+    node.position.copy(a).lerp(b, 0.5);
+    node.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), axis.normalize());
+    node.scale.z = depth;
     return node;
   }
 
-  function rod(parent, start, end, radius, finish, tip = radius) {
-    const a = vector(...start), b = vector(...end), axis = b.clone().sub(a);
-    const middle = a.clone().lerp(b, 0.5);
-    const node = mesh(parent, new T.CylinderGeometry(tip, radius, axis.length(), 24), finish, ...middle.toArray());
-    node.quaternion.setFromUnitVectors(vector(0, 1, 0), axis.normalize());
-    return node;
-  }
-
-  function path(parent, points, radius, finish) {
-    const curve = new T.CatmullRomCurve3(points.map((point) => vector(...point)));
-    mesh(parent, new T.TubeGeometry(curve, 48, radius, 9, false), finish, 0, 0, 0);
-    return curve;
-  }
-
-  function texture(width, height, paint) {
-    const surface = document.createElement("canvas");
-    surface.width = width;
-    surface.height = height;
-    paint(surface.getContext("2d"));
-    const map = new T.CanvasTexture(surface);
-    map.colorSpace = T.SRGBColorSpace;
-    return map;
-  }
-
-  function label(parent, title, width, x, y, z, ink = "#233637") {
-    const map = texture(512, 100, (ctx) => {
-      ctx.fillStyle = ink;
-      ctx.font = "bold 54px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(title, 256, 50);
-    });
-    const plane = new T.Mesh(new T.PlaneGeometry(width, width * 100 / 512),
-      new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
-    plane.position.set(x, y, z);
-    parent.add(plane);
-  }
-
-  const badgeMaps = [];
-  function marker(parent, list, index, x, y, z, size = 0.27) {
-    badgeMaps[index] ||= texture(128, 128, (ctx) => {
-      ctx.fillStyle = "#225747";
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.arc(64, 64, 54, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 64px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(index + 1, 64, 67);
-    });
-    const sprite = new T.Sprite(new T.SpriteMaterial({
-      map: badgeMaps[index], depthTest: false, depthWrite: false
-    }));
-    sprite.userData.part = index;
-    sprite.position.set(x, y, z);
-    sprite.scale.set(size, size, 1);
-    sprite.renderOrder = 10;
-    parent.add(sprite);
-    list.push(sprite);
-    return sprite;
-  }
-
-  function platform(parent, radius, top, base) {
-    rod(parent, [0, top - 0.22, 0], [0, top, 0], radius, base);
-  }
-
-  function pumpBody(parent) {
-    rounded(parent, 1.86, 2.35, 0.07, 0.65, colors.patch, 0, 0, -0.22);
-    rounded(parent, 1.54, 2.02, 0.48, 0.52, colors.white, 0, 0, 0.05);
-    rounded(parent, 0.30, 0.19, 0.018, 0.08, colors.gray, 0, -0.70, 0.30);
-    label(parent, "omnipod", 0.91, 0, 0.30, 0.30);
-  }
-
-  function pumpModel() {
-    const root = group(scene), markers = [];
-    platform(root, 2.25, -1.52, colors.ground);
-    const skin = group(root);
-    rounded(skin, 2.53, 2.55, 0.27, 0.36, material(0xf5b98f), 0, -0.03, -0.57);
-    rounded(root, 1.86, 2.35, 0.07, 0.65, colors.patch, 0, 0, -0.36);
-    rounded(root, 1.52, 2.02, 0.10, 0.51, colors.white, 0, 0, -0.26);
-    const internals = group(root);
-    rounded(internals, 1.28, 1.72, 0.09, 0.40, colors.green, 0, 0, -0.15);
-    rounded(internals, 0.60, 0.77, 0.25, 0.17, colors.glass, 0.23, 0.40, 0.04);
-    rounded(internals, 0.45, 0.58, 0.13, 0.13, colors.aqua, 0.23, 0.40, 0.03);
-    rounded(internals, 0.35, 0.35, 0.09, 0.04, colors.dark, -0.35, 0.10, -0.04);
-    rounded(internals, 0.41, 0.43, 0.16, 0.06, colors.silver, -0.28, -0.49, 0);
-    rod(internals, [0.23,-0.04,0.03], [0.23,-0.37,0.03], 0.11, colors.gold);
-    for (let i=0; i<4; i++) {
-      rod(internals, [0.23,-0.08-i*0.07,0.03], [0.23,-0.10-i*0.07,0.03], 0.14, colors.silver);
+  // One continuous garment surface runs from hem to shoulders.
+  // Front and back depths vary independently to form a pregnancy silhouette.
+  const profiles = [
+    [0.62, 0.240, 0.170, 0.150],
+    [0.70, 0.232, 0.190, 0.152],
+    [0.80, 0.222, 0.230, 0.155],
+    [0.90, 0.221, 0.292, 0.154],
+    [1.00, 0.218, 0.326, 0.145],
+    [1.08, 0.207, 0.312, 0.134],
+    [1.16, 0.187, 0.254, 0.123],
+    [1.23, 0.172, 0.184, 0.115],
+    [1.29, 0.183, 0.164, 0.111],
+    [1.35, 0.202, 0.157, 0.106],
+    [1.40, 0.210, 0.136, 0.099],
+    [1.43, 0.202, 0.113, 0.091],
+    [1.46, 0.137, 0.078, 0.076],
+    [1.48, 0.074, 0.063, 0.063]
+  ];
+  const profileCurve = new T.CatmullRomCurve3(profiles.map(p => new T.Vector3(p[0], p[1], p[2])));
+  // Interpolate each dimension smoothly while retaining a single closed mesh.
+  const backCurve = new T.CatmullRomCurve3(profiles.map(p => new T.Vector3(p[0], p[3], 0)));
+  const vertices = [], indices = [];
+  const rings = 90, segments = 80;
+  for (let ring = 0; ring <= rings; ring++) {
+    const p = profileCurve.getPoint(ring / rings);
+    const back = backCurve.getPoint(ring / rings).y;
+    for (let j = 0; j <= segments; j++) {
+      const angle = j / segments * Math.PI * 2;
+      const front = Math.cos(angle);
+      const clothFold = Math.pow(1 - ring / rings, 3) * 0.004 * Math.cos(angle * 12);
+      vertices.push(
+        Math.sin(angle) * (p.y + clothFold),
+        p.x,
+        front * (front >= 0 ? p.z + clothFold : back)
+      );
+      if (ring < rings && j < segments) {
+        const a = ring * (segments + 1) + j, b = a + segments + 1;
+        indices.push(a, a + 1, b, b, a + 1, b + 1);
+      }
     }
-    path(internals, [[0.23,0.15,0.14],[0.48,0.07,0.14],[0.44,-0.53,0.12],[0,-0.72,0.03],[0,-0.88,-0.44]], 0.027, colors.aqua);
-    marker(internals, markers, 1, 0.57, 0.54, 0.34);
-    marker(internals, markers, 3, -0.48, 0.10, 0.25);
-    marker(internals, markers, 4, 0.40, -0.21, 0.26);
-    marker(internals, markers, 5, -0.40, -0.56, 0.27);
-    marker(root, markers, 2, 0.68, -1.05, 0.13);
-    const cover = group(root);
-    rounded(cover, 1.54, 2.02, 0.40, 0.52, colors.white, 0, 0, 0.05);
-    label(cover, "omnipod 5", 0.96, 0, 0.30, 0.256);
-    rounded(cover, 0.30, 0.19, 0.018, 0.08, colors.gray, 0, -0.70, 0.257);
-    marker(cover, markers, 0, -0.56, 0.66, 0.35);
-    return { root, markers, cover, internals };
+  }
+  const torso = new T.BufferGeometry();
+  torso.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+  torso.setIndex(indices);
+  torso.computeVertexNormals();
+  const dressMesh = mesh(body, torso, dress);
+  dressMesh.material.side = T.DoubleSide;
+
+  // Empire seam and a gently draped hem follow the garment's own contours.
+  const waistPoints = [], hemPoints = [];
+  for (let i = 0; i <= 64; i++) {
+    const a = i / 64 * Math.PI * 2, c = Math.cos(a);
+    waistPoints.push([Math.sin(a) * 0.174, 1.233, c * (c >= 0 ? 0.188 : 0.118)]);
+    hemPoints.push([Math.sin(a) * 0.241, 0.624, c * (c >= 0 ? 0.172 : 0.152)]);
+  }
+  curve(body, waistPoints, 0.004, seam);
+  curve(body, hemPoints, 0.0035, seam);
+
+  for (const side of [-1, 1]) {
+    limb(body, [side * 0.102, 0.77, 0], [side * 0.105, 0.43, 0.012], 0.078, 0.054, skin);
+    ellipsoid(body, skin, [side * 0.105, 0.43, 0.012], [0.054, 0.064, 0.057]);
+    limb(body, [side * 0.105, 0.43, 0.012], [side * 0.105, 0.105, 0.005], 0.057, 0.033, skin);
+    ellipsoid(body, skin, [side * 0.105, 0.29, 0.002], [0.052, 0.105, 0.055]);
+    ellipsoid(body, shoes, [side * 0.105, 0.053, 0.055], [0.052, 0.046, 0.105]);
+    ellipsoid(body, skin, [side * 0.105, 0.086, 0.040], [0.033, 0.025, 0.059]);
   }
 
-  function cgmShell(parent) {
-    rounded(parent, 1.73, 1.73, 0.055, 0.77, colors.patch);
-    rounded(parent, 1.30, 1.30, 0.22, 0.60, colors.white, 0, 0, 0.15);
-    label(parent, "dexcom G7", 0.93, 0, 0.01, 0.266);
+  // Relaxed arms connect to the shoulders; hands rest below the bump.
+  for (const side of [-1, 1]) {
+    ellipsoid(body, dress, [side * 0.200, 1.385, -0.005], [0.070, 0.092, 0.075]);
+    const elbow = [side * 0.262, 1.125, 0.055];
+    limb(body, [side * 0.211, 1.363, 0.005], elbow, 0.064, 0.044, skin);
+    ellipsoid(body, skin, elbow, [0.045, 0.047, 0.045]);
+    const wrist = [side * 0.154, 0.966, 0.239];
+    limb(body, elbow, wrist, 0.044, 0.027, skin);
+    const hand = new T.Group();
+    hand.position.set(side * 0.125, 0.944, 0.271);
+    hand.rotation.z = side * -0.52;
+    body.add(hand);
+    ellipsoid(hand, skin, [0, 0, 0], [0.038, 0.052, 0.020]);
+    for (let finger = 0; finger < 4; finger++) {
+      const x = (finger - 1.5) * 0.014;
+      curve(hand, [[x,-0.018,0.005],[x,-0.051,0.008],[x,-0.069+(finger===0||finger===3?0.012:0),0]], 0.0065, skin);
+    }
+    ellipsoid(hand, skin, [side * -0.033, 0.008, 0.008], [0.012, 0.030, 0.011]).rotation.z = side * -0.6;
   }
 
-  function cgmModel() {
-    const root = group(scene), markers = [];
-    platform(root, 2.2, -1.42, colors.ground);
-    const skin = group(root, 0, -0.12, -0.25);
-    rounded(skin, 2.60, 2.02, 0.34, 0.21, material(0xf5b98f));
-    rounded(skin, 2.56, 1.96, 0.12, 0.20, material(0xe8a17d), 0, 0, -0.21);
-    rounded(skin, 2.50, 1.89, 0.13, 0.19, material(0xf1c270), 0, 0, -0.32);
-    const patch = group(root);
-    rounded(patch, 1.73, 1.73, 0.055, 0.77, colors.patch);
-    marker(patch, markers, 2, -0.81, -0.47, 0.17);
-    const pod = group(root, 0, 0, 0.13);
-    rounded(pod, 1.15, 1.15, 0.07, 0.52, colors.green);
-    rounded(pod, 0.33, 0.33, 0.06, 0.04, colors.dark, -0.13, 0.12, 0.07);
-    ball(pod, colors.silver, 0.22, -0.21, 0.06, 0.19, 0.19, 0.045);
-    marker(pod, markers, 1, 0.56, -0.15, 0.22);
-    const cover = group(root, 0, 0, 0.29);
-    rounded(cover, 1.30, 1.30, 0.16, 0.60, colors.white);
-    label(cover, "dexcom G7", 0.93, 0, 0.01, 0.085);
-    marker(cover, markers, 0, 0.54, 0.47, 0.18);
-    const internals = group(root);
-    path(internals, [[0,-0.12,0.11],[0,-0.40,-0.17],[0.09,-0.72,-0.27]], 0.024, colors.gold);
-    marker(internals, markers, 3, 0.15, -0.69, 0.19);
-    marker(internals, markers, 4, 1.13, -0.80, 0.02);
-    return { root, markers, cover, internals, pod, patch };
+  limb(body, [0,1.455,-0.008], [0,1.555,-0.003], 0.057, 0.050, skin);
+  const head = new T.Group();
+  head.position.set(0, 1.618, -0.005);
+  head.rotation.z = -0.025;
+  body.add(head);
+
+  // An elongated face, shaped jaw, and smaller features use adult proportions.
+  const faceGeometry = new T.SphereGeometry(1, 64, 48);
+  const facePositions = faceGeometry.attributes.position;
+  for (let i = 0; i < facePositions.count; i++) {
+    const x = facePositions.getX(i), y = facePositions.getY(i), z = facePositions.getZ(i);
+    const jaw = y < -0.18 ? 1 - (-y - 0.18) * 0.20 : 1;
+    facePositions.setXYZ(i, x * 0.101 * jaw, y * 0.133, z * 0.088);
   }
-
-  function campusModel() {
-    const root = group(scene), markers = [];
-    platform(root, 2.86, 0, colors.grass);
-    const plaza = rod(root, [0,-0.026,0.36], [0,0.016,0.36], 2.05, colors.ground);
-    plaza.scale.z = 0.69;
-    const library = group(root, -1.18, 0, -1.25);
-    rounded(library, 2.10, 1.03, 0.79, 0.055, colors.brick, 0, 0.55, 0);
-    rounded(library, 2.22, 0.13, 0.91, 0.035, colors.stone, 0, 1.10, 0);
-    rounded(library, 0.42, 0.72, 0.05, 0.045, colors.window, 0, 0.38, 0.42);
-    for (const x of [-0.73, -0.4, 0.4, 0.73]) {
-      rounded(library, 0.20, 0.43, 0.05, 0.03, colors.stone, x, 0.59, 0.41);
-      rounded(library, 0.14, 0.35, 0.02, 0.02, colors.window, x, 0.59, 0.445);
-    }
-    label(library, "CAMPUS LIBRARY", 1.08, 0, 0.94, 0.42, "#fff4d9");
-    for (const [x, z, scale] of [[1.92,-1.05,1],[-2.17,0.18,0.78],[1.9,0.72,0.53]]) {
-      rod(root, [x,0,z], [x,0.85 * scale,z], 0.08 * scale, colors.hair);
-      ball(root, colors.jacket, x, 1.03 * scale, z, 0.47 * scale, 0.6 * scale, 0.46 * scale);
-      ball(root, colors.grass, x - 0.20 * scale, 0.98 * scale, z + 0.14 * scale, 0.33 * scale);
-    }
-
-    const student = group(root, 0.36, 0.03, 0.72);
-    rounded(student, 0.68, 0.91, 0.39, 0.17, colors.jacket, 0, 1.58, 0);
-    rounded(student, 0.31, 0.77, 0.065, 0.1, colors.shirt, 0, 1.59, 0.21);
-    rounded(student, 0.55, 0.33, 0.33, 0.13, colors.jeans, 0, 1.08, 0);
-    for (const side of [-1, 1]) {
-      rod(student, [side * 0.145,1.12,0], [side * 0.20,0.21,0.03], 0.122, colors.jeans, 0.156);
-      rounded(student, 0.25, 0.17, 0.42, 0.074, colors.shoe, side * 0.20, 0.11, 0.13);
-    }
-    rod(student, [0,1.96,0], [0,2.17,0], 0.105, colors.skin);
-    ball(student, colors.hair, 0, 2.30, -0.055, 0.31, 0.39, 0.245);
-    ball(student, colors.hair, 0.11, 2.59, -0.13, 0.20, 0.18, 0.19);
-    ball(student, colors.skin, 0, 2.29, 0.075, 0.254, 0.305, 0.226);
-    for (const side of [-1, 1]) {
-      ball(student, colors.hair, side * 0.091, 2.32, 0.285, 0.025, 0.017, 0.015);
-      ball(student, colors.skin, side * 0.25, 2.28, 0.086, 0.045, 0.071, 0.046);
-      ball(student, colors.gold, side * 0.26, 2.23, 0.122, 0.022);
-    }
-    ball(student, colors.skin, 0, 2.263, 0.30, 0.046, 0.038, 0.04);
-    path(student, [[-0.071,2.205,0.279],[0,2.184,0.289],[0.071,2.205,0.279]], 0.011, colors.hair);
-    ball(student, colors.hair, -0.046, 2.51, 0.122, 0.26, 0.11, 0.17).rotation.z = 0.28;
-    rounded(student, 0.63, 0.76, 0.31, 0.17, colors.gold, 0, 1.61, -0.30);
-    for (const side of [-1, 1]) {
-      path(student, [[side*0.22,1.25,0.19],[side*0.24,1.58,0.25],[side*0.23,1.92,0.18],[side*0.23,2.02,-0.07],[side*0.23,1.88,-0.39]], 0.039, colors.gold);
-    }
-    rod(student, [-0.33,1.86,0], [-0.49,1.46,0.08], 0.102, colors.jacket, 0.121);
-    rod(student, [-0.49,1.46,0.08], [-0.43,1.18,0.20], 0.072, colors.skin, 0.065);
-    ball(student, colors.skin, -0.43, 1.16, 0.20, 0.08);
-    rod(student, [0.33,1.86,0], [0.50,1.52,0.12], 0.103, colors.jacket, 0.124);
-    rod(student, [0.50,1.52,0.12], [0.57,1.66,0.46], 0.071, colors.skin, 0.064);
-    ball(student, colors.skin, 0.57, 1.66, 0.47, 0.087);
-    const phone = group(student, 0.58, 1.75, 0.48);
-    phone.rotation.z = -0.16;
-    rounded(phone, 0.22, 0.39, 0.058, 0.041, colors.dark);
-    rounded(phone, 0.176, 0.325, 0.012, 0.025, colors.white, 0, 0, 0.033);
-    path(phone, [[-0.067,-0.04,0.045],[-0.023,-0.02,0.045],[0.015,-0.052,0.045],[0.069,0.011,0.045]], 0.009, colors.green);
-
-    const monitor = group(student, -0.40, 1.70, 0.103);
-    monitor.scale.setScalar(0.145);
-    cgmShell(monitor);
-    const pump = group(student, 0.39, 1.75, 0.105);
-    pump.scale.setScalar(0.17);
-    pumpBody(pump);
-    const wireless = path(student, [[-0.41,1.7,0.17],[-0.42,2.03,0.34],[0,2.10,0.46],[0.41,1.98,0.34],[0.39,1.75,0.16]], 0.008,
-      material(0x49b677, { transparent: true, opacity: 0.45 }));
-    const delivery = path(student, [[0.43,1.82,0.16],[0.43,1.72,0.16],[0.39,1.62,0.13],[0.39,1.61,0.06]], 0.012, colors.aqua);
-    marker(student, markers, 0, -0.63, 1.84, 0.32, 0.22);
-    marker(student, markers, 1, 0.68, 1.94, 0.28, 0.22);
-    marker(student, markers, 2, 0.66, 1.53, 0.28, 0.22);
-    marker(student, markers, 3, 0.82, 1.81, 0.52, 0.22);
-
-    const props = [group(root, -1.31, 0.03, 0.82), group(root, -1.31, 0.03, 0.82), group(root, -1.31, 0.03, 0.82)];
-    const bench = props[0];
-    for (const x of [-0.43,0.43]) rod(bench, [x,0,0], [x,0.31,0], 0.046, colors.gray);
-    rounded(bench, 1.15, 0.11, 0.41, 0.035, colors.brick, 0, 0.33, 0);
-    rounded(bench, 1.15, 0.27, 0.09, 0.035, colors.brick, 0, 0.53, -0.17);
-    for (const prop of props.slice(1)) {
-      rod(prop, [0,0,0], [0,0.69,0], 0.074, colors.gray);
-      rod(prop, [0,0.65,0], [0,0.74,0], 0.46, colors.stone);
-    }
-    rod(props[1], [0,0.74,0], [0,0.78,0], 0.22, colors.white);
-    const sandwich = rounded(props[1], 0.28, 0.21, 0.13, 0.06, colors.gold, 0, 0.85, 0);
-    sandwich.rotation.x = -Math.PI / 2;
-    const book = rounded(props[2], 0.42, 0.31, 0.07, 0.027, colors.jacket, 0, 0.79, 0);
-    book.rotation.x = -Math.PI / 2;
-    const pulses = [wireless, delivery].map((curve, index) => ({
-      curve, beads: Array.from({ length: 3 }, () => ball(student, material(index ? 0x36baff : 0x6bec98, {
-        emissive: index ? 0x08699d : 0x23864a, emissiveIntensity: 0.65
-      }), 0, 0, 0, 0.034))
-    }));
-    return { root, markers, props, pulses, student };
+  faceGeometry.computeVertexNormals();
+  mesh(head, faceGeometry, skin);
+  ellipsoid(head, skin, [0,-0.080,0.044], [0.057,0.041,0.045]);
+  for (const side of [-1,1]) {
+    ellipsoid(head, skin, [side*0.100,-0.004,0], [0.016,0.031,0.019]);
+    ellipsoid(head, skinShade, [side*0.105,-0.004,0.010], [0.007,0.017,0.006]);
+    ellipsoid(head, skin, [side*0.051,-0.015,0.068], [0.043,0.031,0.021]);
+    ellipsoid(head, eyeWhite, [side*0.039,0.019,0.078], [0.023,0.010,0.009]);
+    ellipsoid(head, iris, [side*0.038,0.019,0.086], [0.0075,0.008,0.0035]);
+    ellipsoid(head, pupil, [side*0.038,0.019,0.089], [0.0037,0.0045,0.002]);
+    ellipsoid(head, eyeWhite, [side*0.036,0.022,0.091], [0.0016,0.0016,0.001]);
+    curve(head, [[side*0.017,0.022,0.084],[side*0.038,0.030,0.086],[side*0.060,0.023,0.078]], 0.0022, hair);
+    curve(head, [[side*0.016,0.043,0.079],[side*0.036,0.049,0.081],[side*0.060,0.041,0.074]], 0.0038, hair);
   }
+  ellipsoid(head, skin, [0,0.003,0.085], [0.012,0.033,0.015]);
+  ellipsoid(head, skin, [0,-0.018,0.100], [0.017,0.012,0.014]);
+  curve(head, [[-0.015,-0.023,0.103],[-0.007,-0.025,0.108]],0.0022,skinShade);
+  curve(head, [[0.015,-0.023,0.103],[0.007,-0.025,0.108]],0.0022,skinShade);
+  curve(head, [[-0.029,-0.052,0.078],[-0.012,-0.054,0.086],[0,-0.052,0.087],[0.012,-0.054,0.086],[0.029,-0.052,0.078]],0.0034,lips);
+  curve(head, [[-0.027,-0.054,0.079],[0,-0.062,0.088],[0.027,-0.054,0.079]],0.004,lips);
 
+  // A swept hairline and layered back hair frame the face.
+  ellipsoid(head, hair, [0,0.026,-0.035], [0.111,0.129,0.079]);
+  for (const side of [-1,1]) {
+    ellipsoid(head,hair,[side*0.093,-0.061,-0.031],[0.036,0.125,0.056]);
+    curve(head,[[side*0.088,0.066,0.040],[side*0.112,-0.020,0.020],[side*0.102,-0.128,-0.008],[side*0.074,-0.188,0.006]],0.018,hair);
+  }
+  for(let i=0;i<8;i++){
+    const x=-0.068+i*0.018;
+    curve(head,[[x,0.113,-0.005],[x+0.026,0.111,0.044],[0.091,0.059,0.050]],0.010,hair);
+    if(i%2===0)curve(head,[[x,0.116,-0.008],[x+0.025,0.113,0.042],[0.094,0.056,0.048]],0.0012,hairLight);
+  }
+  const floor = mesh(scene,new T.CylinderGeometry(0.75,0.78,0.045,80),material(0xd8c8b8),0,0.002,0);
+  floor.receiveShadow=true;
 
-  const model=campusModel();
-  model.root.children.forEach(child=>{child.visible=child===model.student;});
-  model.student.visible=true;
-  model.student.position.set(0,0,0);
-  model.student.children.filter(child=>child.isSprite || child.isGroup && ((Math.abs(child.position.y-1.70)<.001 && Math.abs(child.position.x+.40)<.001) || (Math.abs(child.position.y-1.75)<.001 && Math.abs(child.position.x-.39)<.001)) || child.isMesh && ((child.geometry.type==="TubeGeometry" && (child.material.transparent || child.material===colors.aqua)) || child.material.emissiveIntensity===.65)).forEach(child=>model.student.remove(child));
-  const maternity=material(0xb58283);
-  model.student.traverse(node=>{if(node.isMesh && node.material===colors.jacket)node.material=maternity;});
-  ball(model.student,maternity,0,1.47,.27,.40,.43,.34);
-  const floor=mesh(scene,new T.CylinderGeometry(1.2,1.28,.12,64),material(0xdccab6),0,-.05,0);
-  let heading=.15,tilt=.1,distance=5.7,down=null;
-  const target=vector(0,1.35,0);
-  function zoom(f){distance=T.MathUtils.clamp(distance*f,3.7,9);}
-  document.getElementById("emmieZoomIn").onclick=()=>zoom(.88);
+  let heading=0.26, tilt=0.07, distance=3.2, down=null;
+  const target=new T.Vector3(0,0.91,0.035);
+  function zoom(factor){distance=T.MathUtils.clamp(distance*factor,2.1,5);}
+  document.getElementById("emmieZoomIn").onclick=()=>zoom(0.88);
   document.getElementById("emmieZoomOut").onclick=()=>zoom(1.14);
-  document.getElementById("emmieReset").onclick=()=>{heading=.15;tilt=.1;distance=5.7;};
-  canvas.onpointerdown=e=>{down=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);};
-  canvas.onpointermove=e=>{if(!down)return;heading-=(e.clientX-down[0])*.008;tilt=T.MathUtils.clamp(tilt+(e.clientY-down[1])*.006,-.3,1);down=[e.clientX,e.clientY];};
+  document.getElementById("emmieReset").onclick=()=>{heading=0.26;tilt=0.07;distance=3.2;};
+  canvas.onpointerdown=event=>{down=[event.clientX,event.clientY];canvas.setPointerCapture(event.pointerId);};
+  canvas.onpointermove=event=>{
+    if(!down)return;
+    heading-=(event.clientX-down[0])*0.008;
+    tilt=T.MathUtils.clamp(tilt+(event.clientY-down[1])*0.005,-0.35,0.8);
+    down=[event.clientX,event.clientY];
+  };
   canvas.onpointerup=canvas.onpointercancel=()=>{down=null;};
-  canvas.addEventListener("wheel",e=>{e.preventDefault();zoom(Math.exp(Math.max(-150,Math.min(150,e.deltaY))*.001));},{passive:false});
-  canvas.onkeydown=e=>{if(e.key==="ArrowLeft")heading-=.15;else if(e.key==="ArrowRight")heading+=.15;else if(e.key==="ArrowUp")tilt=Math.min(1,tilt+.1);else if(e.key==="ArrowDown")tilt=Math.max(-.3,tilt-.1);else return;e.preventDefault();};
-  function resize(){camera.aspect=viewport.clientWidth/viewport.clientHeight;camera.updateProjectionMatrix();renderer.setSize(viewport.clientWidth,viewport.clientHeight,false);}
-  new ResizeObserver(resize).observe(viewport);resize();
+  canvas.addEventListener("wheel",event=>{event.preventDefault();zoom(Math.exp(Math.max(-150,Math.min(150,event.deltaY))*0.001));},{passive:false});
+  canvas.onkeydown=event=>{
+    if(event.key==="ArrowLeft")heading-=0.15;
+    else if(event.key==="ArrowRight")heading+=0.15;
+    else if(event.key==="ArrowUp")tilt=Math.min(0.8,tilt+0.1);
+    else if(event.key==="ArrowDown")tilt=Math.max(-0.35,tilt-0.1);
+    else return;
+    event.preventDefault();
+  };
+  function resize(){
+    camera.aspect=viewport.clientWidth/viewport.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(viewport.clientWidth,viewport.clientHeight,false);
+  }
+  new ResizeObserver(resize).observe(viewport);
+  resize();
   renderer.setAnimationLoop(()=>{
-   const fit=Math.max(1,.9/camera.aspect);
-   camera.position.set(Math.sin(heading)*distance*fit,1.35+Math.sin(tilt)*distance*fit,Math.cos(heading)*Math.cos(tilt)*distance*fit);
-   camera.lookAt(target);renderer.render(scene,camera);
+    const fit=Math.max(1,0.82/camera.aspect);
+    camera.position.set(Math.sin(heading)*distance*fit,0.91+Math.sin(tilt)*distance*fit,Math.cos(heading)*Math.cos(tilt)*distance*fit);
+    camera.lookAt(target);
+    renderer.render(scene,camera);
   });
 }
-try{startEmmie();}catch(error){document.getElementById("emmieError").hidden=false;console.error(error);}
+try {
+  startEmmie();
+} catch(error) {
+  document.getElementById("emmieError").hidden=false;
+  console.error(error);
+}
