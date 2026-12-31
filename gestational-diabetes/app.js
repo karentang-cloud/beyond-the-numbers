@@ -16,10 +16,10 @@ chapters.forEach(([title],i)=>{const b=document.createElement("button");b.textCo
 ["Discussing the results","Your team explains what the results mean and, if needed, creates a care plan. This exhibit does not interpret personal test results."]
 ].forEach(([title,text])=>{const d=document.createElement("details"),s=document.createElement("summary"),p=document.createElement("p");s.textContent=title;p.textContent=text;d.append(s,p);el("screening").append(d);});
 const situations=[
-["A new diagnosis","Leah is worried and wonders whether she caused this.","You deserve support. What would make today easier?","Offer a listening ear and help with care-team questions."],
-["A care plan","Leah is trying to fit appointments and monitoring into her routine.","Would it help if I came along or helped organize your questions?","Ask before taking over. Her care team guides targets and treatment."],
-["Insulin is recommended","Leah’s clinician recommends insulin, and she feels discouraged.","This is one way your team can support you and your pregnancy.","Avoid blame and unsolicited dose advice. Encourage questions about the prescribed plan."],
-["After the baby arrives","Leah is balancing newborn care with follow-up appointments.","Can I help with transport or reminders for your follow-up visit?","Practical help can make postpartum care easier to attend."]
+["A new diagnosis","Emmie is worried and wonders whether she caused this.","You deserve support. What would make today easier?","Offer a listening ear and help with care-team questions."],
+["A care plan","Emmie is trying to fit appointments and monitoring into her routine.","Would it help if I came along or helped organize your questions?","Ask before taking over. Her care team guides targets and treatment."],
+["Insulin is recommended","Emmie’s clinician recommends insulin, and she feels discouraged.","This is one way your team can support you and your pregnancy.","Avoid blame and unsolicited dose advice. Encourage questions about the prescribed plan."],
+["After the baby arrives","Emmie is balancing newborn care with follow-up appointments.","Can I help with transport or reminders for your follow-up visit?","Practical help can make postpartum care easier to attend."]
 ];
 function situation(i){select(el("situations"),i);el("situationTitle").textContent=situations[i][0];el("situationText").textContent=situations[i][1];el("responseQuote").textContent="“"+situations[i][2]+"”";el("responseText").textContent=situations[i][3];el("response").hidden=true;el("showResponse").setAttribute("aria-expanded","false");el("showResponse").textContent="Explore a supportive response";}
 situations.forEach(([title],i)=>{const b=document.createElement("button");b.textContent=title;b.onclick=()=>situation(i);el("situations").append(b);});
